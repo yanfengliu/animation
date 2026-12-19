@@ -4,16 +4,7 @@
 
 An anamorphic particle animation. `index.html` is one self-contained WebGL2 page.
 
-A cloud of glowing particles drifts in the air. It hides six messages, each readable from its own secret viewpoint, its eye; from everywhere else it looks like a plain cloud. In sequence order, with each eye's azimuth and elevation:
-
-- "hello" above "world", at (38°, 14°);
-- a smiling face, at (98°, 18°);
-- "What", at (158°, 16°);
-- "a", at (218°, 20°);
-- "beautiful", at (278°, 16°);
-- "world", at (338°, 18°).
-
-The words lean right 14°; the face stands upright.
+A cloud of glowing particles drifts in the air and hides six anamorphic messages, each readable only from its own viewpoint (its eye); the message list and eyes are defined in `index.html` and mirrored by `tests/lib/messages.mjs`. The words lean right 14°; the face stands upright.
 
 The viewer changes the angle by dragging. At load a camera tour glides to each eye in sequence order, holds there 3 s and stops at "world". Play replays the sequence and "Find the angle" glides to the next message. `#capture` hides the controls, the cursor and the focus outline and loops the sequence for screen recording. Of the inputs, only Escape ends it; changing the anchor in the address ends it too. Escape takes the anchor out of the address, so adding it back starts capture mode again. README.md says how to open and record it.
 
@@ -75,21 +66,10 @@ Node 24 (`.nvmrc`).
 
 - `npm ci` installs the one dev dependency, Playwright 1.63.0 (pinned).
 - `npx playwright install chromium` then puts that version's Chromium (153.0.8010.12) in the local Playwright cache.
-- `npm test` runs the headless suite through `tests/run.mjs`: 48 tests in about 3.9 minutes (231.7, 229.8 and 231.4 s over three runs on 2026-10-22 after R3).
+- `npm test` runs the headless suite (`tests/run.mjs`: illusion, controls, motion, page, sequence, constants sync, and tooling hygiene). Each test file's header states its exact bound.
 - `npm audit --audit-level=high` runs after any dependency change.
-- `npm run shoot -- --preset=<name>` is the visual instrument; the header of `scripts/shoot.mjs` lists its options. A visual change still needs someone to look at the shots at native resolution; the gates do not replace that.
-- `node tests/mutate.mjs [name ...]` re-proves the gates. Run it after changing a gate or the page. It holds 132 mutants: 109 page, 23 tree. So run only the mutants a change touches by name, and keep it the only browser workload while it runs.
-
-When each command last ran, how `npm test` schedules its files and how long each takes, and how to read a mutation run are in [docs/gates.md](docs/gates.md#running-the-commands).
-
-What the suite proves, with each gate's measured margins and every bound, is in [docs/gates.md](docs/gates.md). Read it before changing the page or a gate and before judging a mutation run, and update it in the same commit as the change. It opens with a section map: read the map, then only the sections the work touches. Each test file's header states its exact bound. In short:
-
-- `tests/illusion.test.mjs`: each message forms with enough contrast at its own eye at 1280×800 and 390×844, and shows at none of the other views measured (the other eyes, the midpoints, the antipodes and far views); every particle renders alike at each view measured, and the shipped render matches its test-only layers within a 0.1% residual; the lean, streak and stillness bounds; camera modes and the dwells measured at E do not change the picture.
-- `tests/controls.test.mjs`: mouse, wheel, keyboard and touch input.
-- `tests/motion.test.mjs`: the tour, coasting and reduced motion, also when it is switched on mid-move.
-- `tests/page.test.mjs`: no errors, the one font request, a load whose font never answers, the 390 px fit with the widest readout, focus and accessibility, the no-WebGL2 message, and the GPU budget.
-- `tests/sequence.test.mjs`: the sequence, Play, "Find the angle" and capture mode through real input, with pictures at the holds and landings that `docs/gates.md` lists, which must match the same eye set by URL within a 0.1% residual.
-- `tests/hygiene.test.mjs`: a text scan that keeps the repo's tooling headless (the defect in `docs/learning/defect-register.md`).
+- `npm run shoot -- --preset=<name>` is the visual instrument; the header of `scripts/shoot.mjs` lists its options. Visual changes still require native-resolution inspection.
+- `node tests/mutate.mjs [name ...]` re-proves the gates after changing a gate or the page; run only the mutants a change touches by name, and keep it the only browser workload while it runs.
 
 ## Invariants & boundaries
 
@@ -100,8 +80,8 @@ The rest of each rule below, with its numbers and reasons, and the test contract
 - The particles are drawn in one additive pass that the test-only layers split exactly: ONE/ONE blending into the 8-bit canvas, no depth buffer, depth of field computed per sprite, and `layer=text` and `layer=ambient` each drawing one of the two ranges the shipped draw covers. The alike gate's pixel identity rests on this, and on a renderer that does not dither (SwiftShader; the page leaves WebGL's default dithering on), so a change to the draw that turns it red needs the gate rethought, not its bound loosened.
 - Each text particle belongs to one message and moves only along its own sight-line from that message's eye, so its projection from there never changes.
 - Zoom changes the field of view only. The eye stays on the orbit sphere with world-up roll, because moving it breaks the illusion.
-- The letters lean right by `SLANT` (14°), each line sheared about its own baseline. The face stands upright. The layout gate undoes the lean before it measures and then holds the stems within 4° of upright, so `SLANT_DEG` in `tests/illusion.test.mjs` changes together with `SLANT`.
-- The six messages, their order, their eyes and the start view are part of the contract (`tests/lib/messages.mjs`; `scripts/shoot.mjs` keeps its own copy of the eyes, `EYES`). Hello world's eye stays at (38°, 14°), and the start view is (8°, −16°).
+- The letters lean right by `SLANT` (14°), each line sheared about its own baseline; the face stands upright. `tests/constants-sync.test.mjs` keeps `SLANT_DEG` (`tests/illusion.test.mjs`), `EYES` (`scripts/shoot.mjs`), and `MESSAGES` (`tests/lib/messages.mjs`) in sync with `index.html`.
+- Hello world's eye stays at (38°, 14°), and the start view is (8°, −16°).
 - The test contract changes only together with the gates.
 - The sequence glides to each eye in order and holds exactly there. "Find the angle" goes to the next message.
 - The page doubles as a claude.ai artifact: one deliberate dark theme with colour tokens on `:root`, no `#key=value` hash state, and it works at 390 px wide.
